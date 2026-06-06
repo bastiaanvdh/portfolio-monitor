@@ -1,0 +1,36 @@
+# ── Persoonlijke configuratie ─────────────────────────────────────────────
+# config.py bevat echte posities, kostprijzen en alert-zones.
+# Gebruik config.example.py als basis: copy config.example.py config.py
+config.py
+
+# ── Gegenereerde data (JSON-database) ─────────────────────────────────────
+data/
+
+# ── Gegenereerde HTML-output ──────────────────────────────────────────────
+output/
+
+# ── Omgevingsvariabelen ───────────────────────────────────────────────────
+.env
+.env.local
+
+# ── Python cache ──────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Virtuele omgevingen ───────────────────────────────────────────────────
+venv/
+.venv/
+env/
+
+# ── IDE / editor ──────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*~
+
+# ── Windows ───────────────────────────────────────────────────────────────
+Thumbs.db
+desktop.ini
