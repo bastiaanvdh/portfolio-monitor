@@ -200,15 +200,11 @@ canvas { width: 100% !important; }
              margin-bottom: 0.3rem; }
 .news-title { font-size: 0.85rem; color: #e0e0e0; }
 .news-meta  { font-size: 0.75rem; color: #555; margin-top: 2px; }
-/* Tab groepen */
-.tab-groups { display: flex; gap: 0; background: #12131a;
-              border-bottom: 1px solid #2a2b38; padding: 0 1.5rem; }
-.tab-group { padding: 0.45rem 1.1rem; cursor: pointer; font-size: 0.75rem;
-             color: #555; text-transform: uppercase; letter-spacing: 0.08em;
-             border-bottom: 2px solid transparent; transition: all 0.15s;
-             font-weight: 600; }
-.tab-group:hover { color: #888; }
-.tab-group.active { color: #85B7EB; border-bottom-color: #85B7EB; }
+/* Tab groepscheidingen */
+.tab-sep { padding: 0.6rem 0.6rem 0.6rem 1rem; font-size: 0.65rem; color: #333;
+           text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700;
+           border-left: 1px solid #1e2028; flex-shrink: 0; cursor: default;
+           align-self: center; }
 /* Freshness balk */
 .freshness-bar { padding: 5px 1.5rem; font-size: 0.75rem; font-weight: 500; }
 .freshness-ok   { background: #0a1a0a; color: #4a8; border-bottom: 1px solid #152315; }
@@ -2144,33 +2140,29 @@ def build_dashboard(history: dict, snapshot: dict,
   <div class="topbar-meta">{OWNER_NAME} &nbsp;|&nbsp; {now.strftime('%d-%m-%Y %H:%M')}</div>
 </div>
 
-<!-- Tab groepen -->
-<div class="tab-groups" id="tab-groups">
-  <div class="tab-group active" data-group="analyse"   onclick="showGroup('analyse',this)">Analyse</div>
-  <div class="tab-group"        data-group="kansen"    onclick="showGroup('kansen',this)">Kansen</div>
-  <div class="tab-group"        data-group="risico"    onclick="showGroup('risico',this)">Risico</div>
-  <div class="tab-group"        data-group="beheer"    onclick="showGroup('beheer',this)">Beheer</div>
-</div>
-
 <div class="tabs" id="tab-bar">
-  <div class="tab active"  data-group="analyse" onclick="showTab('overzicht',this)">Overzicht</div>
-  <div class="tab"         data-group="analyse" onclick="showTab('grafieken',this)">Grafieken</div>
-  <div class="tab"         data-group="analyse" onclick="showTab('thesis',this)">Thesis</div>
-  <div class="tab"         data-group="analyse" onclick="showTab('profiel',this)">Profiel</div>
-  <div class="tab"         data-group="analyse" onclick="showTab('rendement',this)">Rendement</div>
-  <div class="tab"         data-group="kansen"  onclick="showTab('watchlist',this)" style="display:none">Watchlist</div>
-  <div class="tab"         data-group="kansen"  onclick="showTab('waardering',this)" style="display:none">Waardering</div>
-  <div class="tab"         data-group="kansen"  onclick="showTab('earnings',this)" style="display:none">Earnings</div>
-  <div class="tab"         data-group="kansen"  onclick="showTab('benchmark',this)" style="display:none">Benchmark</div>
-  <div class="tab"         data-group="kansen"  onclick="showTab('peers',this)" style="display:none">Peers</div>
-  <div class="tab"         data-group="risico"  onclick="showTab('correlaties',this)" style="display:none">Correlaties</div>
-  <div class="tab"         data-group="risico"  onclick="showTab('scenarios',this)" style="display:none">Scenario's</div>
-  <div class="tab"         data-group="risico"  onclick="showTab('sectoren',this)" style="display:none">Sectoren</div>
-  <div class="tab"         data-group="risico"  onclick="showTab('valuta',this)" style="display:none">Valuta</div>
-  <div class="tab"         data-group="beheer"  onclick="showTab('dividenden',this)" style="display:none">Dividenden</div>
-  <div class="tab"         data-group="beheer"  onclick="showTab('fiscaal',this)" style="display:none">Fiscaal</div>
-  <div class="tab"         data-group="beheer"  onclick="showTab('journaal',this)" style="display:none">Journaal</div>
-  <div class="tab"         data-group="beheer"  onclick="showTab('nieuws',this)" style="display:none">Nieuws</div>
+  <div class="tab-sep">Analyse</div>
+  <div class="tab active" onclick="showTab('overzicht',this)">Overzicht</div>
+  <div class="tab"        onclick="showTab('grafieken',this)">Grafieken</div>
+  <div class="tab"        onclick="showTab('thesis',this)">Thesis</div>
+  <div class="tab"        onclick="showTab('profiel',this)">Profiel</div>
+  <div class="tab"        onclick="showTab('rendement',this)">Rendement</div>
+  <div class="tab-sep">Kansen</div>
+  <div class="tab"        onclick="showTab('watchlist',this)">Watchlist</div>
+  <div class="tab"        onclick="showTab('waardering',this)">Waardering</div>
+  <div class="tab"        onclick="showTab('earnings',this)">Earnings</div>
+  <div class="tab"        onclick="showTab('benchmark',this)">Benchmark</div>
+  <div class="tab"        onclick="showTab('peers',this)">Peers</div>
+  <div class="tab-sep">Risico</div>
+  <div class="tab"        onclick="showTab('correlaties',this)">Correlaties</div>
+  <div class="tab"        onclick="showTab('scenarios',this)">Scenario's</div>
+  <div class="tab"        onclick="showTab('sectoren',this)">Sectoren</div>
+  <div class="tab"        onclick="showTab('valuta',this)">Valuta</div>
+  <div class="tab-sep">Beheer</div>
+  <div class="tab"        onclick="showTab('dividenden',this)">Dividenden</div>
+  <div class="tab"        onclick="showTab('fiscaal',this)">Fiscaal</div>
+  <div class="tab"        onclick="showTab('journaal',this)">Journaal</div>
+  <div class="tab"        onclick="showTab('nieuws',this)">Nieuws</div>
 </div>
 
 <!-- TAB: Overzicht -->
@@ -2335,26 +2327,6 @@ def build_dashboard(history: dict, snapshot: dict,
 </div>
 
 <script>
-// ── Tab groepen ──────────────────────────────────────────────────────────
-function showGroup(groupName, el) {{
-  // Update groep-knoppen
-  document.querySelectorAll('.tab-group').forEach(g => g.classList.remove('active'));
-  if (el) el.classList.add('active');
-
-  // Toon/verberg tabs op basis van groep
-  const allTabs = document.querySelectorAll('#tab-bar .tab');
-  allTabs.forEach(t => {{
-    t.style.display = t.dataset.group === groupName ? '' : 'none';
-  }});
-
-  // Klik automatisch op eerste zichtbare tab
-  const firstVisible = document.querySelector('#tab-bar .tab[data-group="' + groupName + '"]');
-  if (firstVisible) firstVisible.click();
-
-  // Sla actieve groep op
-  try {{ localStorage.setItem('portfolio-active-group', groupName); }} catch(e) {{}}
-}}
-
 // ── Tab switching ───────────────────────────────────────────────────────
 function showTab(name, el) {{
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -2369,17 +2341,6 @@ function toggleEl(id) {{
   const el = document.getElementById(id);
   if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }}
-
-// ── Herstel laatste actieve groep uit localStorage ──────────────────────
-(function() {{
-  try {{
-    const saved = localStorage.getItem('portfolio-active-group') || 'analyse';
-    const grpEl = document.querySelector('.tab-group[data-group="' + saved + '"]');
-    if (grpEl) showGroup(saved, grpEl);
-  }} catch(e) {{
-    showGroup('analyse', document.querySelector('.tab-group[data-group="analyse"]'));
-  }}
-}})();
 
 // ── Chart defaults ──────────────────────────────────────────────────────
 Chart.defaults.color = '#666';
@@ -2495,12 +2456,12 @@ function maybeSectorChart() {{
   }});
 }}
 
-// Controleer bij tab switch (lazy charts)
-const _origShowTab = showTab;
+// Controleer bij tab switch (lazy charts) — patch showTab in-place
+const _showTabOrig = showTab;
 window.showTab = function(name, el) {{
-  _origShowTab(name, el);
-  if (name === 'benchmark') {{ setTimeout(maybeBenchChart, 50); }}
-  if (name === 'sectoren')  {{ setTimeout(maybeSectorChart, 50); }}
+  _showTabOrig(name, el);
+  if (name === 'benchmark') setTimeout(maybeBenchChart, 50);
+  if (name === 'sectoren')  setTimeout(maybeSectorChart, 50);
 }};
 </script>
 </body>
