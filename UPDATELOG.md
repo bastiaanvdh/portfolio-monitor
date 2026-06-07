@@ -2,6 +2,50 @@
 
 ---
 
+## v5.2 — 7 juni 2026
+**Bedrijfsprofiel, Analist Consensus, Data Freshness, Positie-Notities, TWRR, Tab-groepering**
+
+### Nieuwe agents
+- **Agent 20 — Bedrijfsprofiel** (`agents/agent20_company_profile.py`)
+  - Per positie: bedrijfsomschrijving (longBusinessSummary), sector, industrie, land, marktcap, medewerkers, website
+  - Omzetrichting (↑/→/↓) op basis van laatste 4 kwartalen quarterly_financials
+  - Output: `data/company_profiles.json`
+  - CLI: `py main.py profile`
+
+- **Agent 21 — Portfolio Rendement TWRR** (`agents/agent21_performance.py`)
+  - Time-Weighted Rate of Return — gecorrigeerd voor aankopen/verkopen
+  - Berekeningen: TWRR totaal, TWRR YTD, TWRR per kalenderjaar
+  - Vergelijking met S&P 500 over exact dezelfde periode, alpha berekening
+  - Output: `data/performance.json`
+  - CLI: `py main.py performance`
+
+### Dashboard uitbreidingen
+- **Freshness-balk** — persistente statusbalk boven alle tabs: datumstempel + "8/8 posities ✓" of waarschuwing bij mislukte tickers
+- **Profiel-tab** — nieuwe tab in Analyse-groep: bedrijfskaarten met collapsible omschrijvingen
+- **Rendement-tab** — nieuwe tab in Analyse-groep: TWRR KPI-grid, alpha, per-jaar tabel
+- **Analist consensus** — uitbreiding van Waardering-tab: target (mean/laag/hoog), buy/hold/sell, aantal analisten
+- **Per-positie notities** — sectie in Thesis-tab: gele notitiekaartjes per positie, bewerkbaar via formulier (server-modus) of terminal
+
+### Tab-groepering (UX)
+- 18 tabs gegroepeerd in 4 categorieën: **Analyse** / **Kansen** / **Risico** / **Beheer**
+- Groep-balk boven de tab-balk; klikken filtert de zichtbare tabs
+- Actieve groep onthouden via `localStorage` (blijft na herlaad)
+
+### Overige wijzigingen
+- `agents/agent1_data_collector.py`: `data_ok` vlag per ticker + `data_quality` blok in snapshot
+- `agents/agent9_valuation.py`: analist-velden toegevoegd aan `fetch_valuation_inputs()` output
+- `agents/dashboard_server.py`: `POST /update-note` endpoint voor per-positie notities
+- `main.py`: `note-ticker`, `profile`, `performance` commando's; agent 20+21 in extended/serve pipeline
+
+### Nieuw commando
+| Commando | Beschrijving |
+|---|---|
+| `py main.py profile` | Bedrijfsprofiel per positie ophalen |
+| `py main.py performance` | TWRR portfolio-rendement berekenen |
+| `py main.py note-ticker NVDA "tekst"` | Per-positie notitie opslaan |
+
+---
+
 ## v5.1 — 6 juni 2026
 **Interactieve dashboard-server + Watchlist beheer in de UI**
 

@@ -1,27 +1,30 @@
 """Portfolio Monitor — Orchestrator
-Coördineert alle 15 agents en beheert de dagelijkse planning.
+Coördineert alle agents en beheert de dagelijkse planning.
 
 Gebruik:
-  py main.py run          → dagelijkse pipeline (agents 1-4 + 7) ~10s
-  py main.py full         → + thesis, earnings (agents 5-6) ~30s
-  py main.py extended     → alles (agents 1-15) ~2 minuten
-  py main.py schedule     → dagelijkse scheduler 08:30
-  py main.py test         → alleen data + alerts (geen HTML)
-  py main.py alerts-only  → snelle alertcheck
-  py main.py dashboard    → dashboard herbouwen vanuit bestaande data
-  py main.py thesis       → thesis thermometer (agent 5)
-  py main.py earnings     → earnings kalender (agent 6)
-  py main.py peers        → peer vergelijking (agent 8)
-  py main.py valuation    → reele waardeschatting (agent 9)
-  py main.py correlation  → macro correlaties + scenario's (agents 10+11)
-  py main.py scenarios    → scenario analyse alleen (agent 11)
-  py main.py benchmark    → benchmark vergelijking (agent 13)
-  py main.py dividends    → dividend tracker (agent 14)
-  py main.py fiscal       → fiscaal overzicht + rebalancing (agent 15)
-  py main.py note "tekst" → journaalnotitie toevoegen
+  py main.py run           → dagelijkse pipeline (agents 1-4 + 7) ~10s
+  py main.py full          → + thesis, earnings (agents 5-6) ~30s
+  py main.py extended      → alles (agents 1-21) ~2 minuten
+  py main.py schedule      → dagelijkse scheduler 08:30
+  py main.py test          → alleen data + alerts (geen HTML)
+  py main.py alerts-only   → snelle alertcheck
+  py main.py dashboard     → dashboard herbouwen vanuit bestaande data
+  py main.py thesis        → thesis thermometer (agent 5)
+  py main.py earnings      → earnings kalender (agent 6)
+  py main.py peers         → peer vergelijking (agent 8)
+  py main.py valuation     → reele waardeschatting (agent 9)
+  py main.py correlation   → macro correlaties + scenario's (agents 10+11)
+  py main.py scenarios     → scenario analyse alleen (agent 11)
+  py main.py benchmark     → benchmark vergelijking (agent 13)
+  py main.py dividends     → dividend tracker (agent 14)
+  py main.py fiscal        → fiscaal overzicht + rebalancing (agent 15)
+  py main.py profile       → bedrijfsprofiel per positie (agent 20)
+  py main.py performance   → TWRR portefeuillerendement (agent 21)
+  py main.py note "tekst"  → journaalnotitie toevoegen
   py main.py note NVDA "tekst" → notitie met ticker-tag
-  py main.py journal      → journaal tonen
-  py main.py watchlist    → watchlist doorlichting (agent 12)
+  py main.py note-ticker NVDA "tekst" → per-positie notitie opslaan
+  py main.py journal       → journaal tonen
+  py main.py watchlist     → watchlist doorlichting (agent 12)
   py main.py screen TICKER → doorlicht één naam
 """
 import argparse
@@ -54,7 +57,8 @@ def run_pipeline(include_thesis: bool = False, include_earnings: bool = False,
                  include_correlation: bool = False, include_scenarios: bool = False,
                  include_benchmark: bool = False, include_dividends: bool = False,
                  include_fiscal: bool = False, include_sectors: bool = False,
-                 include_currency: bool = False,
+                 include_currency: bool = False, include_profile: bool = False,
+                 include_performance: bool = False,
                  open_browser: bool = True) -> dict:
     results = {}
     start   = datetime.now()
@@ -270,6 +274,38 @@ def run_pipeline(include_thesis: bool = False, include_earnings: bool = False,
             with open(s17_path, encoding="utf-8") as f:
                 sector_data = json.load(f)
 
+    # ── Agent 20 — Bedrijfsprofiel (optioneel) ────────────────────────────
+    profile_data = None
+    if include_profile:
+        try:
+            from agents.agent20_company_profile import run as run_profile
+            profile_data = run_profile()
+            results["Agent 20 (Profiel)"] = "✅ OK"
+        except Exception as e:
+            logger.error(f"Agent 20 mislukt: {e}")
+            results["Agent 20 (Profiel)"] = f"❌ {e}"
+    else:
+        p20_path = DATA_DIR / "company_profiles.json"
+        if p20_path.exists():
+            with open(p20_path, encoding="utf-8") as f:
+                profile_data = json.load(f)
+
+    # ── Agent 21 — Rendement TWRR (optioneel) ────────────────────────────
+    performance_data = None
+    if include_performance:
+        try:
+            from agents.agent21_performance import run as run_performance
+            performance_data = run_performance()
+            results["Agent 21 (Rendement)"] = "✅ OK"
+        except Exception as e:
+            logger.error(f"Agent 21 mislukt: {e}")
+            results["Agent 21 (Rendement)"] = f"❌ {e}"
+    else:
+        p21_path = DATA_DIR / "performance.json"
+        if p21_path.exists():
+            with open(p21_path, encoding="utf-8") as f:
+                performance_data = json.load(f)
+
     # ── Agent 7 — Dashboard ───────────────────────────────────────────────
     dashboard_path = None
     try:
@@ -278,6 +314,7 @@ def run_pipeline(include_thesis: bool = False, include_earnings: bool = False,
             snapshot, thesis_data, earnings_data,
             peer_data, valuation_data, corr_data, scenario_data,
             benchmark_data, dividend_data, fiscal_data, sector_data,
+            profile_data, performance_data,
         )
         results["Agent 7 (Dashboard)"] = "✅ OK"
     except Exception as e:
@@ -316,7 +353,7 @@ def run_scheduler() -> None:
 
     # Dagelijkse snelle run
     schedule.every().day.at(BRIEFING_TIME).do(run_pipeline)
-    # Wekelijkse extended run op maandag (alle 15 agents)
+    # Wekelijkse extended run op maandag (alle agents)
     schedule.every().monday.at(BRIEFING_TIME).do(
         run_pipeline,
         include_thesis=True, include_earnings=True,
@@ -324,6 +361,8 @@ def run_scheduler() -> None:
         include_correlation=True, include_scenarios=True,
         include_benchmark=True, include_dividends=True,
         include_fiscal=True, include_sectors=True,
+        include_currency=True, include_profile=True,
+        include_performance=True,
     )
 
     now = datetime.now()
@@ -449,8 +488,9 @@ def main() -> None:
                  "dashboard", "thesis", "earnings", "peers", "valuation",
                  "correlation", "scenarios", "watchlist", "screen",
                  "benchmark", "dividends", "fiscal", "sectors", "currency",
+                 "profile", "performance",
                  "buy", "sell", "transactions",
-                 "note", "journal",
+                 "note", "note-ticker", "journal",
                  "report", "gains",
                  "add-watch", "remove-watch", "watchlist-ready",
                  "serve"],
@@ -551,7 +591,8 @@ def main() -> None:
                 include_correlation=True, include_scenarios=True,
                 include_benchmark=True, include_dividends=True,
                 include_fiscal=True, include_sectors=True,
-                include_currency=True,
+                include_currency=True, include_profile=True,
+                include_performance=True,
                 open_browser=not args.no_browser,
             )
 
@@ -563,7 +604,8 @@ def main() -> None:
                 include_correlation=True, include_scenarios=True,
                 include_benchmark=True, include_dividends=True,
                 include_fiscal=True, include_sectors=True,
-                include_currency=True,
+                include_currency=True, include_profile=True,
+                include_performance=True,
                 open_browser=False,   # server opent browser zelf
             )
             # Bouw dashboard opnieuw (pipeline bouwt het al, maar zeker voor de zekerheid)
@@ -715,6 +757,67 @@ def main() -> None:
                 print(f"{sd['name']:<26} {sd['weight_pct']:>6.1f}%  {sd['value_eur']:>11,.0f}  "
                       f"{rs}{sd['weighted_return_pct']:>+9.1f}%  {', '.join(sd['tickers'])}")
             print(f"\nHHI: {result['hhi']:.3f} — {result['hhi_verdict']}")
+
+        case "profile":
+            logger.info("Bedrijfsprofiel ophalen (agent 20)…")
+            from agents.agent20_company_profile import run as run_profile
+            result = run_profile()
+            print(f"\n{'Ticker':<12} {'Naam':<30} {'Sector':<20} {'Land':<12} {'MktCap':>10}  Omzet")
+            print("-" * 95)
+            for t, p in result["profiles"].items():
+                if "error" in p:
+                    print(f"{t:<12} FOUT — {p['error'][:40]}")
+                    continue
+                print(f"{t:<12} {p.get('name','')[:28]:<30} {p.get('sector','')[:18]:<20} "
+                      f"{p.get('country','')[:10]:<12} {(p.get('marketcap_fmt') or '—'):>10}  {p.get('revenue_direction','—')}")
+
+        case "performance":
+            logger.info("Portfolio rendement berekenen (agent 21)…")
+            from agents.agent21_performance import run as run_performance
+            result = run_performance()
+            total  = result.get("twrr_total", {})
+            ytd    = result.get("twrr_ytd", {})
+            sp500t = result.get("sp500_total")
+            sp500y = result.get("sp500_ytd")
+            alphat = result.get("alpha_total")
+            alphay = result.get("alpha_ytd")
+            def _fmt(v):  return f"{v:+.2f}%" if v is not None else "—"
+            print(f"\n{'Periode':<14} {'Portfolio':>10}  {'S&P 500':>10}  {'Alpha':>8}")
+            print("-" * 50)
+            print(f"{'Totaal':<14} {_fmt(total.get('twrr')):>10}  {_fmt(sp500t):>10}  {_fmt(alphat):>8}")
+            print(f"{'YTD':<14} {_fmt(ytd.get('twrr')):>10}  {_fmt(sp500y):>10}  {_fmt(alphay):>8}")
+            if result.get("twrr_per_year"):
+                print(f"\nPer jaar:")
+                for yr, r in sorted(result["twrr_per_year"].items()):
+                    print(f"  {yr}: {_fmt(r)}")
+
+        case "note-ticker":
+            # py main.py note-ticker TICKER "tekst"
+            import json as _json
+            from datetime import datetime as _dt
+            extra_args = [a for a in sys.argv[2:] if not a.startswith("--")]
+            if len(extra_args) < 2:
+                print("Gebruik: py main.py note-ticker TICKER \"tekst\"")
+                print("Voorbeeld: py main.py note-ticker NVDA \"AI shovel play, exit bij P/E >80\"")
+                sys.exit(1)
+            nt_ticker = extra_args[0].upper()
+            nt_text   = " ".join(extra_args[1:])
+            DATA_DIR.mkdir(exist_ok=True)
+            notes_path = DATA_DIR / "position_notes.json"
+            notes = {}
+            if notes_path.exists():
+                try:
+                    with open(notes_path, encoding="utf-8") as f:
+                        notes = _json.load(f)
+                except Exception:
+                    pass
+            notes[nt_ticker] = {
+                "text":       nt_text.strip(),
+                "updated_at": _dt.now().isoformat(timespec="seconds"),
+            }
+            with open(notes_path, "w", encoding="utf-8") as f:
+                _json.dump(notes, f, indent=2, ensure_ascii=False)
+            print(f"Notitie opgeslagen voor {nt_ticker}: {nt_text}")
 
         case "buy":
             # py main.py buy TICKER SHARES PRICE [notitie]

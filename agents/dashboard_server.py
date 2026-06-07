@@ -155,6 +155,37 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             else:
                 self._redirect("/", f"{ticker} staat in config.py WATCHLIST — verwijder die regel handmatig.")
 
+        elif path == "/update-note":
+            # Sla per-positie notitie op via formulier in Thesis-tab
+            ticker    = params.get("ticker", "").upper()
+            note_text = params.get("note_text", "").strip()
+            if not ticker:
+                self._redirect("/", "Geen ticker opgegeven.")
+                return
+            notes_path = DATA_DIR / "position_notes.json"
+            notes = {}
+            if notes_path.exists():
+                try:
+                    with open(notes_path, encoding="utf-8") as f:
+                        notes = json.load(f)
+                except Exception:
+                    pass
+            if note_text:
+                notes[ticker] = {
+                    "text":       note_text,
+                    "updated_at": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
+                }
+            else:
+                # Lege tekst = verwijder notitie
+                notes.pop(ticker, None)
+            DATA_DIR.mkdir(exist_ok=True)
+            with open(notes_path, "w", encoding="utf-8") as f:
+                json.dump(notes, f, indent=2, ensure_ascii=False)
+            _rebuild_dashboard()
+            logger.info(f"Server: notitie bijgewerkt voor {ticker}")
+            msg = f"Notitie opgeslagen voor {ticker}." if note_text else f"Notitie verwijderd voor {ticker}."
+            self._redirect("/", msg)
+
         elif path == "/screen-watch":
             # Trigger directe doorlichting van een naam
             ticker = params.get("ticker", "").upper()

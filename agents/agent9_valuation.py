@@ -51,6 +51,23 @@ def fetch_valuation_inputs(ticker: str) -> dict:
     trailing_pe     = _f("trailingPE")
     forward_pe      = _f("forwardPE")
 
+    # ── Analist consensus ────────────────────────────────────────────────────
+    analyst_target_mean = _f("targetMeanPrice")
+    analyst_target_high = _f("targetHighPrice")
+    analyst_target_low  = _f("targetLowPrice")
+    analyst_count       = info.get("numberOfAnalystOpinions")
+    rec_key             = (info.get("recommendationKey") or "").lower().replace("_", " ")
+    # Normaliseer recommendation naar leesbaar label
+    rec_map = {
+        "strong buy":  ("Strong Buy",  "#378ADD"),
+        "buy":         ("Buy",         "#85B7EB"),
+        "hold":        ("Hold",        "#D3D1C7"),
+        "underperform":("Underperform","#FAC775"),
+        "sell":        ("Sell",        "#F7C1C1"),
+        "strong sell": ("Strong Sell", "#F7C1C1"),
+    }
+    rec_label, rec_color = rec_map.get(rec_key, (rec_key.title() if rec_key else "Geen data", "#888888"))
+
     # Afleiden van missende forward EPS
     if forward_eps is None and trailing_eps and revenue_growth:
         forward_eps = trailing_eps * (1 + revenue_growth)
@@ -69,6 +86,12 @@ def fetch_valuation_inputs(ticker: str) -> dict:
         "eps_growth_pct":  eps_growth_pct,
         "trailing_pe":     trailing_pe,
         "forward_pe":      forward_pe,
+        "analyst_target_mean": analyst_target_mean,
+        "analyst_target_high": analyst_target_high,
+        "analyst_target_low":  analyst_target_low,
+        "analyst_count":       int(analyst_count) if analyst_count is not None else None,
+        "analyst_recommendation": rec_label,
+        "analyst_rec_color":      rec_color,
     }
 
 
@@ -163,6 +186,12 @@ def compute_fair_value(ticker: str, current_price: float) -> dict:
         "sector_growth_baseline": float(sector_pe),
         "growth_premium_pct":     growth_premium,
         "implied_growth_label":   implied_growth_label,
+        "analyst_target_mean":    inputs.get("analyst_target_mean"),
+        "analyst_target_high":    inputs.get("analyst_target_high"),
+        "analyst_target_low":     inputs.get("analyst_target_low"),
+        "analyst_count":          inputs.get("analyst_count"),
+        "analyst_recommendation": inputs.get("analyst_recommendation"),
+        "analyst_rec_color":      inputs.get("analyst_rec_color"),
         "inputs":            inputs,
     }
 

@@ -84,12 +84,13 @@ def fetch_positions() -> dict:
                 "value":       value,
                 "gain_pct":    gain_pct,
                 "gain_abs":    gain_abs,
+                "data_ok":     True,
             }
             logger.info(f"  {ticker}: {current:.2f} ({day_chg:+.2f}%)" if day_chg else f"  {ticker}: {current:.2f}")
 
         except Exception as e:
             logger.warning(f"  {ticker}: FAILED — {e}")
-            result[ticker] = {"name": cfg["name"], "error": str(e)}
+            result[ticker] = {"name": cfg["name"], "error": str(e), "data_ok": False}
 
     return result
 
@@ -262,13 +263,29 @@ def run() -> dict:
 
     news = fetch_all_news(positions)
 
+    # ── Data kwaliteitscheck ─────────────────────────────────────────────────
+    total_tickers  = len(positions)
+    ok_tickers     = [t for t, p in positions.items() if p.get("data_ok", False)]
+    failed_tickers = [t for t, p in positions.items() if not p.get("data_ok", True)]
+    data_quality = {
+        "fetched_at":      datetime.now().strftime("%d-%m-%Y %H:%M"),
+        "total":           total_tickers,
+        "ok":              len(ok_tickers),
+        "failed":          len(failed_tickers),
+        "failed_tickers":  failed_tickers,
+        "all_ok":          len(failed_tickers) == 0,
+    }
+
     snapshot = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "data_quality": data_quality,
         "summary":      summary,
         "positions":    positions,
         "macro":        macro,
         "news":         news,
     }
+    if failed_tickers:
+        logger.warning(f"Data kwaliteit: {len(failed_tickers)} ticker(s) mislukt: {', '.join(failed_tickers)}")
 
     # Sla op als JSON
     DATA_DIR.mkdir(exist_ok=True)

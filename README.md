@@ -35,6 +35,8 @@ Gebouwd voor een particuliere langetermijnbelegger. Geen day trading, geen order
 | 17 — Sector Analyse | Sector-concentratie, sector HHI, sector returns | `data/sector_analysis.json` |
 | 18 — Kwartaalrapport | Investor letter: Q-performance, thesis, transacties | `output/reports/*.html` |
 | 19 — Valuta Blootstelling | USD/EUR-splitsen, gevoeligheidstabel EUR/USD | `data/currency.json` |
+| 20 — Bedrijfsprofiel | Omschrijving, sector, marktcap, omzetrichting | `data/company_profiles.json` |
+| 21 — Portfolio Rendement | TWRR gecorrigeerd voor aankopen/verkopen, alpha vs S&P 500 | `data/performance.json` |
 
 ---
 
@@ -124,6 +126,9 @@ Dit haalt koersen en macro-data op, controleert alerts en opent het dashboard in
 | `py main.py add-watch TICKER "Naam" Sector PEER1 PEER2` | Naam toevoegen aan watchlist | direct |
 | `py main.py report` | Kwartaalrapport huidig kwartaal | ~2s |
 | `py main.py report Q2-2026` | Kwartaalrapport specifiek kwartaal | ~2s |
+| `py main.py profile` | Bedrijfsprofiel per positie ophalen | ~20s |
+| `py main.py performance` | TWRR rendement + alpha vs S&P 500 | ~15s |
+| `py main.py note-ticker NVDA "tekst"` | Per-positie notitie opslaan | direct |
 | `py main.py note "tekst"` | Journaalnotitie opslaan | direct |
 | `py main.py buy TICKER SHARES PRICE` | Aankoop registreren (past config.py aan) | direct |
 | `py main.py sell TICKER SHARES PRICE` | Verkoop registreren | direct |
@@ -160,9 +165,12 @@ Geen database, geen Docker, geen cloud. JSON-bestanden in `data/` fungeren als t
 
 ## Dashboard tabs
 
-Het dashboard (`http://localhost:8765` of `output/dashboard.html`) heeft 16 tabs:
+Het dashboard (`http://localhost:8765` of `output/dashboard.html`) heeft 18 tabs in 4 groepen:
 
-Overzicht · Grafieken · Thesis · Earnings · Peers · Waardering · Correlaties · Scenario's · Benchmark · Sectoren · Valuta · Dividenden · Fiscaal · Watchlist · Journaal · Nieuws
+**Analyse:** Overzicht · Grafieken · Thesis · Profiel · Rendement
+**Kansen:** Watchlist · Waardering · Earnings · Benchmark · Peers
+**Risico:** Correlaties · Scenario's · Sectoren · Valuta
+**Beheer:** Dividenden · Fiscaal · Journaal · Nieuws
 
 ---
 

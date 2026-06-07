@@ -200,6 +200,28 @@ canvas { width: 100% !important; }
              margin-bottom: 0.3rem; }
 .news-title { font-size: 0.85rem; color: #e0e0e0; }
 .news-meta  { font-size: 0.75rem; color: #555; margin-top: 2px; }
+/* Tab groepen */
+.tab-groups { display: flex; gap: 0; background: #12131a;
+              border-bottom: 1px solid #2a2b38; padding: 0 1.5rem; }
+.tab-group { padding: 0.45rem 1.1rem; cursor: pointer; font-size: 0.75rem;
+             color: #555; text-transform: uppercase; letter-spacing: 0.08em;
+             border-bottom: 2px solid transparent; transition: all 0.15s;
+             font-weight: 600; }
+.tab-group:hover { color: #888; }
+.tab-group.active { color: #85B7EB; border-bottom-color: #85B7EB; }
+/* Freshness balk */
+.freshness-bar { padding: 5px 1.5rem; font-size: 0.75rem; font-weight: 500; }
+.freshness-ok   { background: #0a1a0a; color: #4a8; border-bottom: 1px solid #152315; }
+.freshness-warn { background: #1e1a08; color: #FAC775; border-bottom: 1px solid #2d2308; }
+.freshness-err  { background: #1e0808; color: #F7C1C1; border-bottom: 1px solid #2d1010; }
+/* Positie-notitie kaartjes */
+.note-card { background: #1a1a0e; border: 1px solid #2a2a14; border-radius: 8px;
+             padding: 0.85rem; }
+.note-ticker { font-weight: 700; font-size: 0.85rem; color: #FAC775; margin-bottom: 0.3rem; }
+.note-text { font-size: 0.82rem; color: #ccc; line-height: 1.5; }
+.note-updated { font-size: 0.7rem; color: #444; margin-top: 0.4rem; }
+/* Card */
+.card { background: #1a1b24; border-radius: 10px; }
 @media (max-width: 800px) {
   .charts-grid { grid-template-columns: 1fr; }
   .thesis-grid { grid-template-columns: 1fr; }
@@ -1656,6 +1678,271 @@ def pre_earnings_banner(earnings_data: dict | None) -> str:
 
 # ── Volledig dashboard HTML bouwen ────────────────────────────────────────
 
+# ── Notities grid helper ─────────────────────────────────────────────────
+
+def _build_notes_grid(notes: dict) -> str:
+    """Bouwt het notities-grid voor de Thesis-tab."""
+    from config import POSITIONS as _POS
+    cards = ""
+    for ticker in _POS:
+        note = notes.get(ticker, {})
+        text = note.get("text", "") if isinstance(note, dict) else ""
+        updated = note.get("updated_at", "")[:10] if isinstance(note, dict) else ""
+        placeholder = "Nog geen notitie. Voeg toe via terminal of formulier."
+        text_disp = text if text else f'<span style="color:#333">{placeholder}</span>'
+        updated_str = f'Bijgewerkt: {updated}' if updated else ""
+        name = _POS.get(ticker, {}).get("name", ticker)
+        cards += f"""<div class="note-card">
+  <div class="note-ticker">{ticker} <span style="color:#555;font-weight:400;font-size:0.78rem">{name}</span></div>
+  <div class="note-text">{text_disp}</div>
+  <div class="note-updated">{updated_str}</div>
+</div>"""
+    if not cards:
+        return '<p style="color:#555">Geen posities geconfigureerd.</p>'
+    return cards
+
+
+# ── Analist grid helper ───────────────────────────────────────────────────
+
+def _build_analyst_grid(analyst_blocks: dict) -> str:
+    """Bouwt grid van analist-consensus blokken."""
+    if not analyst_blocks:
+        return '<p style="color:#555">Voer <code>py main.py valuation</code> uit om analist-data op te halen.</p>'
+    items = ""
+    for ticker, block in analyst_blocks.items():
+        items += f"""<div style="background:#1a1b24;border-radius:10px;padding:1rem">
+  <div style="font-weight:700;color:#e0e0e0;margin-bottom:0.3rem">{ticker}</div>
+  {block}
+</div>"""
+    return items
+
+
+# ── Bedrijfsprofiel tab ───────────────────────────────────────────────────
+
+def profile_tab_html(profile_data: dict | None) -> str:
+    if not profile_data:
+        return '<p style="color:#555">Nog geen profiel-data. Voer <code>py main.py profile</code> uit.</p>'
+
+    profiles = profile_data.get("profiles", {})
+    if not profiles:
+        return '<p style="color:#555">Geen profielen beschikbaar.</p>'
+
+    cards = ""
+    for ticker, p in profiles.items():
+        if "error" in p:
+            cards += f'<div class="card" style="padding:1rem"><strong>{ticker}</strong><br><span style="color:#F7C1C1">Fout: {p["error"][:60]}</span></div>'
+            continue
+
+        sector   = p.get("sector", "—")
+        industry = p.get("industry", "—")
+        country  = p.get("country", "—")
+        mktcap   = p.get("marketcap_fmt") or "—"
+        emp      = p.get("employees_fmt") or "—"
+        website  = p.get("website", "")
+        rev_dir  = p.get("revenue_direction", "—")
+        rev_color = "#378ADD" if rev_dir == "↑" else "#F7C1C1" if rev_dir == "↓" else "#888"
+        summary  = p.get("short_summary", "")
+        name     = p.get("name", ticker)
+        full_sum = p.get("summary", "")
+
+        web_link = f'<a href="{website}" target="_blank" style="color:#378ADD;font-size:0.8rem">{website.replace("https://","").replace("http://","")}</a>' if website else ""
+
+        # Collapsible omschrijving
+        toggle_id = f"prof-{ticker}"
+        if len(full_sum) > len(summary):
+            expand_btn = f'<span onclick="toggleEl(\'{toggle_id}\')" style="color:#378ADD;cursor:pointer;font-size:0.78rem"> [meer]</span>'
+            full_block = f'<div id="{toggle_id}" style="display:none;margin-top:0.5rem;color:#aaa;font-size:0.82rem;line-height:1.5">{full_sum}</div>'
+        else:
+            expand_btn = ""
+            full_block = ""
+
+        cards += f"""<div class="card" style="padding:1.25rem">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.75rem">
+    <div>
+      <strong style="font-size:1.05rem;color:#e0e0e0">{ticker}</strong>
+      <span style="background:#1a2535;color:#85B7EB;padding:2px 8px;border-radius:4px;font-size:0.75rem;margin-left:8px">{sector}</span>
+    </div>
+    <span style="color:{rev_color};font-size:1.2rem;font-weight:600" title="Omzetrichting">{rev_dir}</span>
+  </div>
+  <div style="color:#bbb;font-size:0.85rem;margin-bottom:0.75rem">{name}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:0.75rem">
+    <div style="background:#0e0f16;padding:6px 10px;border-radius:4px;font-size:0.78rem">
+      <div style="color:#555;font-size:0.7rem">LAND</div>
+      <div style="color:#ccc">{country}</div>
+    </div>
+    <div style="background:#0e0f16;padding:6px 10px;border-radius:4px;font-size:0.78rem">
+      <div style="color:#555;font-size:0.7rem">MEDEWERKERS</div>
+      <div style="color:#ccc">{emp}</div>
+    </div>
+    <div style="background:#0e0f16;padding:6px 10px;border-radius:4px;font-size:0.78rem">
+      <div style="color:#555;font-size:0.7rem">MKTCAP</div>
+      <div style="color:#ccc">{mktcap}</div>
+    </div>
+  </div>
+  <div style="color:#555;font-size:0.75rem;margin-bottom:0.4rem">{industry}</div>
+  <div style="color:#aaa;font-size:0.82rem;line-height:1.5">{summary}{expand_btn}</div>
+  {full_block}
+  <div style="margin-top:0.75rem">{web_link}</div>
+</div>"""
+
+    gen = profile_data.get("generated_at", "")[:16].replace("T", " ")
+    return f"""
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem;margin-bottom:1.5rem">
+{cards}
+</div>
+<p style="color:#333;font-size:0.75rem">Laatste update: {gen} &nbsp;|&nbsp; <code>py main.py profile</code> om te vernieuwen</p>"""
+
+
+# ── Rendement tab (TWRR) ─────────────────────────────────────────────────
+
+def performance_tab_html(performance_data: dict | None) -> str:
+    if not performance_data or "error" in performance_data:
+        err = (performance_data or {}).get("error", "")
+        return f'<p style="color:#555">Nog geen rendement-data. Voer <code>py main.py performance</code> uit.{(" — " + err) if err else ""}</p>'
+
+    def _fmt(v):
+        if v is None: return "—"
+        col = "#378ADD" if v >= 0 else "#F7C1C1"
+        sign = "+" if v >= 0 else ""
+        return f'<span style="color:{col}">{sign}{v:.2f}%</span>'
+
+    total      = performance_data.get("twrr_total", {})
+    ytd        = performance_data.get("twrr_ytd", {})
+    per_year   = performance_data.get("twrr_per_year", {})
+    sp500_tot  = performance_data.get("sp500_total")
+    sp500_ytd  = performance_data.get("sp500_ytd")
+    alpha_tot  = performance_data.get("alpha_total")
+    alpha_ytd  = performance_data.get("alpha_ytd")
+    n_points   = performance_data.get("data_points", 0)
+    n_tx       = performance_data.get("transactions_used", 0)
+
+    twrr_t = total.get("twrr")
+    twrr_y = ytd.get("twrr")
+    start  = total.get("start_date", "—")
+    end    = total.get("end_date", "—")
+
+    kpi_html = ""
+    for label, val in [
+        ("TWRR Totaal", twrr_t),
+        ("TWRR YTD", twrr_y),
+        ("S&P 500 Totaal", sp500_tot),
+        ("S&P 500 YTD", sp500_ytd),
+        ("Alpha Totaal", alpha_tot),
+        ("Alpha YTD", alpha_ytd),
+    ]:
+        kpi_html += f'<div class="kpi"><div class="kpi-label">{label}</div><div class="kpi-value">{_fmt(val)}</div></div>'
+
+    # Per-jaar tabel
+    jaar_rows = ""
+    for yr, r in sorted(per_year.items()):
+        jaar_rows += f'<tr><td>{yr}</td><td style="text-align:right">{_fmt(r)}</td></tr>'
+
+    jaar_tabel = f"""
+<div class="section-title" style="margin-top:1.5rem">TWRR per jaar</div>
+<table class="positions-table" style="max-width:300px">
+  <thead><tr><th>Jaar</th><th style="text-align:right">Rendement</th></tr></thead>
+  <tbody>{jaar_rows}</tbody>
+</table>""" if jaar_rows else ""
+
+    gen = performance_data.get("generated_at", "")[:16].replace("T", " ")
+    alpha_verdict = ""
+    if alpha_tot is not None:
+        if alpha_tot > 2:
+            alpha_verdict = '<span style="color:#378ADD">&#10003; Je portfolio versloeg de S&amp;P 500</span>'
+        elif alpha_tot < -2:
+            alpha_verdict = '<span style="color:#F7C1C1">&#10007; S&amp;P 500 presteerde beter dan je portfolio</span>'
+        else:
+            alpha_verdict = '<span style="color:#888">~ Portfolio in lijn met S&amp;P 500</span>'
+
+    return f"""
+<div class="kpi-grid">{kpi_html}</div>
+<p style="color:#888;font-size:0.82rem;margin:0.75rem 0">{alpha_verdict}</p>
+<p style="color:#555;font-size:0.78rem">Meetperiode: {start} t/m {end} &nbsp;|&nbsp; {n_points} datapunten &nbsp;|&nbsp; {n_tx} transacties verwerkt</p>
+{jaar_tabel}
+<p style="color:#333;font-size:0.75rem;margin-top:1.5rem">TWRR = Time-Weighted Rate of Return — gecorrigeerd voor aankopen/verkopen. Laatste update: {gen}</p>"""
+
+
+# ── Freshness statusbalk ──────────────────────────────────────────────────
+
+def freshness_bar_html(snapshot: dict) -> str:
+    """Dunne statusbalk boven de tabs: data-tijdstip + ok/failed tellers."""
+    dq = snapshot.get("data_quality", {})
+    if not dq:
+        # Geen kwaliteitsdata (oude snapshot) — probeer uit generated_at te lezen
+        gen = snapshot.get("generated_at", "")[:16].replace("T", " ")
+        return f'<div class="freshness-bar freshness-ok">&#9679; Data {gen}</div>'
+
+    fetched   = dq.get("fetched_at", snapshot.get("generated_at", "")[:16].replace("T", " "))
+    total     = dq.get("total", 0)
+    ok        = dq.get("ok", total)
+    failed    = dq.get("failed_tickers", [])
+    all_ok    = dq.get("all_ok", True)
+
+    if all_ok:
+        return f'<div class="freshness-bar freshness-ok">&#9679; Data {fetched} &nbsp;&#8212;&nbsp; {total}/{total} posities &#10003;</div>'
+    else:
+        failed_str = ", ".join(failed)
+        cls = "freshness-warn" if len(failed) / max(total, 1) <= 0.3 else "freshness-err"
+        return f'<div class="freshness-bar {cls}">&#9888; Data {fetched} &nbsp;&#8212;&nbsp; {ok}/{total} posities &nbsp;|&nbsp; Mislukt: {failed_str}</div>'
+
+
+# ── Notities blok voor Thesis-tab ────────────────────────────────────────
+
+def _load_position_notes() -> dict:
+    """Laadt data/position_notes.json. Retourneert {} als niet gevonden."""
+    notes_path = DATA_DIR / "position_notes.json"
+    if notes_path.exists():
+        try:
+            with open(notes_path, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+
+def note_form_html(ticker: str, current_note: str, server_mode: bool = False) -> str:
+    """Formulier voor het opslaan van een per-positie notitie. Alleen zichtbaar in server-modus."""
+    if not server_mode:
+        return ""
+    esc = current_note.replace('"', '&quot;').replace('<', '&lt;')
+    return f"""<form action="http://localhost:8765/update-note" method="POST" style="margin-top:0.5rem">
+  <input type="hidden" name="ticker" value="{ticker}">
+  <textarea name="note_text" rows="2" placeholder="Noteer je investeringsthesis, exit-criteria..." style="width:100%;background:#0e0f16;color:#ccc;border:1px solid #1e2028;border-radius:4px;padding:6px;font-size:0.8rem;resize:vertical">{esc}</textarea>
+  <button type="submit" style="margin-top:4px;background:#1a2535;color:#85B7EB;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font-size:0.78rem">Opslaan</button>
+</form>"""
+
+
+# ── Analist-blok voor Waardering-tab (uitbreiding) ───────────────────────
+
+def _analyst_block(v: dict) -> str:
+    """Geeft een analist-consensus blokje terug voor één positie."""
+    rec   = v.get("analyst_recommendation") or ""
+    color = v.get("analyst_rec_color") or "#888"
+    count = v.get("analyst_count")
+    mean  = v.get("analyst_target_mean")
+    high  = v.get("analyst_target_high")
+    low   = v.get("analyst_target_low")
+    curr  = v.get("current_price", 0) or 0
+
+    if not rec and mean is None:
+        return '<div style="color:#333;font-size:0.78rem">Geen analist-data beschikbaar</div>'
+
+    count_str = f"({count} analisten)" if count else ""
+    target_str = ""
+    if mean is not None:
+        upside = round((mean - curr) / curr * 100, 1) if curr else None
+        up_col = "#378ADD" if (upside or 0) >= 0 else "#F7C1C1"
+        up_str = f'<span style="color:{up_col}"> ({upside:+.1f}%)</span>' if upside is not None else ""
+        low_s  = f"${low:.0f}" if low else "—"
+        high_s = f"${high:.0f}" if high else "—"
+        target_str = f'Target: <strong style="color:#e0e0e0">${mean:.0f}</strong>{up_str} &nbsp; bandbreedte: {low_s} – {high_s}'
+
+    return f"""<div style="background:#0e0f16;border-left:3px solid {color};padding:8px 12px;border-radius:0 4px 4px 0;margin-top:0.5rem;font-size:0.82rem">
+  <span style="color:{color};font-weight:600">&#9679; {rec}</span> <span style="color:#555">{count_str}</span>
+  <br><span style="color:#888">{target_str}</span>
+</div>"""
+
+
 def build_dashboard(history: dict, snapshot: dict,
                     thesis_data: dict | None      = None,
                     earnings_data: dict | None    = None,
@@ -1666,7 +1953,9 @@ def build_dashboard(history: dict, snapshot: dict,
                     benchmark_data: dict | None   = None,
                     dividend_data: dict | None    = None,
                     fiscal_data: dict | None      = None,
-                    sector_data: dict | None      = None) -> str:
+                    sector_data: dict | None      = None,
+                    profile_data: dict | None     = None,
+                    performance_data: dict | None = None) -> str:
 
     entries   = history.get("entries", [])
     positions = snapshot.get("positions", {})
@@ -1789,6 +2078,24 @@ def build_dashboard(history: dict, snapshot: dict,
     journal_html    = journal_tab_html()
     transactions_html = transactions_section_html()
     news_html       = news_tab_html(snapshot)
+    profile_html    = profile_tab_html(profile_data)
+    performance_html = performance_tab_html(performance_data)
+    freshness_html  = freshness_bar_html(snapshot)
+
+    # ── Analist consensus uitbreiden in Waardering-tab ─────────────────────
+    # Voeg analist-blokken toe aan valuation_html via post-processing of inline
+    # We berekenen dit apart en hangen het in de Waardering-tab
+    analyst_blocks = {}
+    if valuation_data:
+        for t, v in valuation_data.get("valuations", {}).items():
+            if "error" not in v:
+                analyst_blocks[t] = _analyst_block(v)
+
+    # ── Per-positie notities (voor Thesis-tab) ────────────────────────────
+    position_notes = _load_position_notes()
+
+    # Bepaal of we in server-modus zijn (position_notes.json schrijfbaar)
+    _server_mode = True  # In dashboard altijd true; JS detecteert file:// voor formulier
 
     # Benchmark chart datasets
     bench_colors = {"S&P 500": "#FAC775", "MSCI World": "#85B7EB", "AEX": "#B5D4F4", "Nasdaq": "#F7A35C"}
@@ -1829,28 +2136,40 @@ def build_dashboard(history: dict, snapshot: dict,
 </head>
 <body>
 
+{freshness_html}
+
 <div class="topbar">
   <h1>&#128202; Portfolio Dashboard</h1>
   <div class="topbar-meta">{OWNER_NAME} &nbsp;|&nbsp; {now.strftime('%d-%m-%Y %H:%M')}</div>
 </div>
 
-<div class="tabs">
-  <div class="tab active"  onclick="showTab('overzicht',this)">Overzicht</div>
-  <div class="tab" onclick="showTab('grafieken',this)">Grafieken</div>
-  <div class="tab" onclick="showTab('thesis',this)">Thesis</div>
-  <div class="tab" onclick="showTab('earnings',this)">Earnings</div>
-  <div class="tab" onclick="showTab('peers',this)">Peers</div>
-  <div class="tab" onclick="showTab('waardering',this)">Waardering</div>
-  <div class="tab" onclick="showTab('correlaties',this)">Correlaties</div>
-  <div class="tab" onclick="showTab('scenarios',this)">Scenario's</div>
-  <div class="tab" onclick="showTab('benchmark',this)">Benchmark</div>
-  <div class="tab" onclick="showTab('dividenden',this)">Dividenden</div>
-  <div class="tab" onclick="showTab('fiscaal',this)">Fiscaal</div>
-  <div class="tab" onclick="showTab('sectoren',this)">Sectoren</div>
-  <div class="tab" onclick="showTab('valuta',this)">Valuta</div>
-  <div class="tab" onclick="showTab('watchlist',this)">Watchlist</div>
-  <div class="tab" onclick="showTab('journaal',this)">Journaal</div>
-  <div class="tab" onclick="showTab('nieuws',this)">Nieuws</div>
+<!-- Tab groepen -->
+<div class="tab-groups" id="tab-groups">
+  <div class="tab-group active" data-group="analyse"   onclick="showGroup('analyse',this)">Analyse</div>
+  <div class="tab-group"        data-group="kansen"    onclick="showGroup('kansen',this)">Kansen</div>
+  <div class="tab-group"        data-group="risico"    onclick="showGroup('risico',this)">Risico</div>
+  <div class="tab-group"        data-group="beheer"    onclick="showGroup('beheer',this)">Beheer</div>
+</div>
+
+<div class="tabs" id="tab-bar">
+  <div class="tab active"  data-group="analyse" onclick="showTab('overzicht',this)">Overzicht</div>
+  <div class="tab"         data-group="analyse" onclick="showTab('grafieken',this)">Grafieken</div>
+  <div class="tab"         data-group="analyse" onclick="showTab('thesis',this)">Thesis</div>
+  <div class="tab"         data-group="analyse" onclick="showTab('profiel',this)">Profiel</div>
+  <div class="tab"         data-group="analyse" onclick="showTab('rendement',this)">Rendement</div>
+  <div class="tab"         data-group="kansen"  onclick="showTab('watchlist',this)" style="display:none">Watchlist</div>
+  <div class="tab"         data-group="kansen"  onclick="showTab('waardering',this)" style="display:none">Waardering</div>
+  <div class="tab"         data-group="kansen"  onclick="showTab('earnings',this)" style="display:none">Earnings</div>
+  <div class="tab"         data-group="kansen"  onclick="showTab('benchmark',this)" style="display:none">Benchmark</div>
+  <div class="tab"         data-group="kansen"  onclick="showTab('peers',this)" style="display:none">Peers</div>
+  <div class="tab"         data-group="risico"  onclick="showTab('correlaties',this)" style="display:none">Correlaties</div>
+  <div class="tab"         data-group="risico"  onclick="showTab('scenarios',this)" style="display:none">Scenario's</div>
+  <div class="tab"         data-group="risico"  onclick="showTab('sectoren',this)" style="display:none">Sectoren</div>
+  <div class="tab"         data-group="risico"  onclick="showTab('valuta',this)" style="display:none">Valuta</div>
+  <div class="tab"         data-group="beheer"  onclick="showTab('dividenden',this)" style="display:none">Dividenden</div>
+  <div class="tab"         data-group="beheer"  onclick="showTab('fiscaal',this)" style="display:none">Fiscaal</div>
+  <div class="tab"         data-group="beheer"  onclick="showTab('journaal',this)" style="display:none">Journaal</div>
+  <div class="tab"         data-group="beheer"  onclick="showTab('nieuws',this)" style="display:none">Nieuws</div>
 </div>
 
 <!-- TAB: Overzicht -->
@@ -1890,12 +2209,31 @@ def build_dashboard(history: dict, snapshot: dict,
   <div class="section-title">Thesis Thermometer</div>
   <p style="color:#555;font-size:0.82rem;margin-bottom:1rem">Score = gewogen % van geslaagde thesis-checks (yfinance fundamentals).</p>
   {thesis_html}
+  <div class="section-title" style="margin-top:2rem">Per-positie Notities</div>
+  <p style="color:#555;font-size:0.82rem;margin-bottom:1rem">Sla je investeringsthesis, exit-criteria of reminders op per positie. Via terminal: <code>py main.py note-ticker NVDA "tekst"</code></p>
+  <div id="notities-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0.75rem">
+    {_build_notes_grid(position_notes)}
+  </div>
 </div>
 
 <!-- TAB: Earnings -->
 <div id="tab-earnings" class="panel content">
   <div class="section-title">Earnings Kalender</div>
   {earnings_html}
+</div>
+
+<!-- TAB: Profiel -->
+<div id="tab-profiel" class="panel content">
+  <div class="section-title">Bedrijfsprofiel</div>
+  <p style="color:#555;font-size:0.82rem;margin-bottom:1rem">Wat doet elk bedrijf in je portfolio? Omschrijving, sector, marktkapitalisatie en omzetrichting. Vernieuwen: <code>py main.py profile</code></p>
+  {profile_html}
+</div>
+
+<!-- TAB: Rendement -->
+<div id="tab-rendement" class="panel content">
+  <div class="section-title">Portfolio Rendement (TWRR)</div>
+  <p style="color:#555;font-size:0.82rem;margin-bottom:1rem">Time-Weighted Rate of Return — gecorrigeerd voor bij-/verkopen. Alpha = jouw rendement minus S&amp;P 500.</p>
+  {performance_html}
 </div>
 
 <!-- TAB: Peers -->
@@ -1910,6 +2248,11 @@ def build_dashboard(history: dict, snapshot: dict,
   <div class="section-title">Reele Waardeschatting</div>
   <p style="color:#555;font-size:0.82rem;margin-bottom:1rem">Model A (forward EPS x sector P/E, 60%) + PEG-1 (40%). Margin of safety = (fair value - koers) / fair value.</p>
   {valuation_html}
+  <div class="section-title" style="margin-top:2rem">Analist Consensus</div>
+  <p style="color:#555;font-size:0.82rem;margin-bottom:1rem">Gemiddeld analistentarget, bandbreedte en buy/hold/sell consensus. Kalibreer je eigen waardering tegen marktconsensus.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0.75rem">
+    {_build_analyst_grid(analyst_blocks)}
+  </div>
 </div>
 
 <!-- TAB: Correlaties -->
@@ -1991,13 +2334,51 @@ def build_dashboard(history: dict, snapshot: dict,
 </div>
 
 <script>
+// ── Tab groepen ──────────────────────────────────────────────────────────
+function showGroup(groupName, el) {{
+  // Update groep-knoppen
+  document.querySelectorAll('.tab-group').forEach(g => g.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  // Toon/verberg tabs op basis van groep
+  const allTabs = document.querySelectorAll('#tab-bar .tab');
+  allTabs.forEach(t => {{
+    t.style.display = t.dataset.group === groupName ? '' : 'none';
+  }});
+
+  // Klik automatisch op eerste zichtbare tab
+  const firstVisible = document.querySelector('#tab-bar .tab[data-group="' + groupName + '"]');
+  if (firstVisible) firstVisible.click();
+
+  // Sla actieve groep op
+  try {{ localStorage.setItem('portfolio-active-group', groupName); }} catch(e) {{}}
+}}
+
 // ── Tab switching ───────────────────────────────────────────────────────
 function showTab(name, el) {{
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.add('active');
+  const panel = document.getElementById('tab-' + name);
+  if (panel) panel.classList.add('active');
   if (el) el.classList.add('active');
 }}
+
+// ── toggleEl helper voor collapsible omschrijvingen ─────────────────────
+function toggleEl(id) {{
+  const el = document.getElementById(id);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}}
+
+// ── Herstel laatste actieve groep uit localStorage ──────────────────────
+(function() {{
+  try {{
+    const saved = localStorage.getItem('portfolio-active-group') || 'analyse';
+    const grpEl = document.querySelector('.tab-group[data-group="' + saved + '"]');
+    if (grpEl) showGroup(saved, grpEl);
+  }} catch(e) {{
+    showGroup('analyse', document.querySelector('.tab-group[data-group="analyse"]'));
+  }}
+}})();
 
 // ── Chart defaults ──────────────────────────────────────────────────────
 Chart.defaults.color = '#666';
@@ -2113,10 +2494,10 @@ function maybeSectorChart() {{
   }});
 }}
 
-// Controleer bij tab switch
-const origShowTab = showTab;
+// Controleer bij tab switch (lazy charts)
+const _origShowTab = showTab;
 window.showTab = function(name, el) {{
-  origShowTab(name, el);
+  _origShowTab(name, el);
   if (name === 'benchmark') {{ setTimeout(maybeBenchChart, 50); }}
   if (name === 'sectoren')  {{ setTimeout(maybeSectorChart, 50); }}
 }};
@@ -2127,17 +2508,19 @@ window.showTab = function(name, el) {{
 
 # ── Main ──────────────────────────────────────────────────────────────────
 
-def run(snapshot: dict | None        = None,
-        thesis_data: dict | None     = None,
-        earnings_data: dict | None   = None,
-        peer_data: dict | None       = None,
-        valuation_data: dict | None  = None,
-        corr_data: dict | None       = None,
-        scenario_data: dict | None   = None,
-        benchmark_data: dict | None  = None,
-        dividend_data: dict | None   = None,
-        fiscal_data: dict | None     = None,
-        sector_data: dict | None     = None) -> str:
+def run(snapshot: dict | None         = None,
+        thesis_data: dict | None      = None,
+        earnings_data: dict | None    = None,
+        peer_data: dict | None        = None,
+        valuation_data: dict | None   = None,
+        corr_data: dict | None        = None,
+        scenario_data: dict | None    = None,
+        benchmark_data: dict | None   = None,
+        dividend_data: dict | None    = None,
+        fiscal_data: dict | None      = None,
+        sector_data: dict | None      = None,
+        profile_data: dict | None     = None,
+        performance_data: dict | None = None) -> str:
     logger.info("=== Agent 7: Dashboard ===")
 
     if snapshot is None:
@@ -2147,22 +2530,25 @@ def run(snapshot: dict | None        = None,
         snapshot = _load_json(snap_path)
 
     # Laad alle beschikbare data-bestanden als niet doorgegeven
-    if thesis_data    is None: thesis_data    = _load_json(DATA_DIR / "thesis_scores.json")
-    if earnings_data  is None: earnings_data  = _load_json(DATA_DIR / "earnings_calendar.json")
-    if peer_data      is None: peer_data      = _load_json(DATA_DIR / "peer_comparison.json")
-    if valuation_data is None: valuation_data = _load_json(DATA_DIR / "valuation.json")
-    if corr_data      is None: corr_data      = _load_json(DATA_DIR / "macro_correlation.json")
-    if scenario_data  is None: scenario_data  = _load_json(DATA_DIR / "scenario_analysis.json")
-    if benchmark_data is None: benchmark_data = _load_json(DATA_DIR / "benchmark.json")
-    if dividend_data  is None: dividend_data  = _load_json(DATA_DIR / "dividends.json")
-    if fiscal_data    is None: fiscal_data    = _load_json(DATA_DIR / "fiscal.json")
-    if sector_data    is None: sector_data    = _load_json(DATA_DIR / "sector_analysis.json")
+    if thesis_data      is None: thesis_data      = _load_json(DATA_DIR / "thesis_scores.json")
+    if earnings_data    is None: earnings_data    = _load_json(DATA_DIR / "earnings_calendar.json")
+    if peer_data        is None: peer_data        = _load_json(DATA_DIR / "peer_comparison.json")
+    if valuation_data   is None: valuation_data   = _load_json(DATA_DIR / "valuation.json")
+    if corr_data        is None: corr_data        = _load_json(DATA_DIR / "macro_correlation.json")
+    if scenario_data    is None: scenario_data    = _load_json(DATA_DIR / "scenario_analysis.json")
+    if benchmark_data   is None: benchmark_data   = _load_json(DATA_DIR / "benchmark.json")
+    if dividend_data    is None: dividend_data    = _load_json(DATA_DIR / "dividends.json")
+    if fiscal_data      is None: fiscal_data      = _load_json(DATA_DIR / "fiscal.json")
+    if sector_data      is None: sector_data      = _load_json(DATA_DIR / "sector_analysis.json")
+    if profile_data     is None: profile_data     = _load_json(DATA_DIR / "company_profiles.json")
+    if performance_data is None: performance_data = _load_json(DATA_DIR / "performance.json")
 
     history = update_history(snapshot)
     html    = build_dashboard(
         history, snapshot, thesis_data, earnings_data,
         peer_data, valuation_data, corr_data, scenario_data,
         benchmark_data, dividend_data, fiscal_data, sector_data,
+        profile_data, performance_data,
     )
 
     OUTPUT_DIR.mkdir(exist_ok=True)
