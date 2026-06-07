@@ -1171,7 +1171,8 @@ def watchlist_tab_html() -> str:
                 miss_str = " · ".join(missing[:2]) if missing else "criteria niet gehaald"
                 entry_html = f'<div style="font-size:0.7rem;color:#555;margin-top:3px">{miss_str}</div>'
 
-        report_link = f"../watchlist/{ticker}_doorlichting.html"
+        # /watchlist/ werkt via HTTP-server; ../watchlist/ werkt als statisch bestand
+        report_link = f"/watchlist/{ticker}_doorlichting.html"
         cards += f"""
         <a href="{report_link}" target="_blank" style="text-decoration:none">
           <div style="background:{sc_bg};border-left:4px solid {oc};border-radius:10px;

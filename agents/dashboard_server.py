@@ -101,6 +101,25 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self._html(html)
             else:
                 self._html("<h2 style='font-family:sans-serif;color:#e0e0e0;background:#0e0f16;padding:2rem'>Dashboard nog niet gegenereerd. Voer <code>py main.py run</code> uit.</h2>", 503)
+
+        elif path.startswith("/watchlist/") and path.endswith(".html"):
+            # Serveer watchlist-rapporten uit output/watchlist/
+            filename  = Path(path).name
+            file_path = OUTPUT_DIR / "watchlist" / filename
+            if file_path.exists():
+                self._html(file_path.read_text(encoding="utf-8"))
+            else:
+                self._html(f"<h2 style='font-family:sans-serif;color:#e0e0e0;background:#0e0f16;padding:2rem'>Rapport niet gevonden: {filename}<br><br>Voer <code>py main.py screen {filename.replace('_doorlichting.html','').upper()}</code> uit.</h2>", 404)
+
+        elif path.startswith("/reports/") and path.endswith(".html"):
+            # Serveer kwartaalrapporten uit output/reports/
+            filename  = Path(path).name
+            file_path = OUTPUT_DIR / "reports" / filename
+            if file_path.exists():
+                self._html(file_path.read_text(encoding="utf-8"))
+            else:
+                self.send_error(404)
+
         else:
             self.send_error(404)
 
